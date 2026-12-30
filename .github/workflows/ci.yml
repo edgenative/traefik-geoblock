@@ -1,0 +1,49 @@
+# Copyright 2026 Lee Hetherington <lee@edgenative.net>
+# SPDX-License-Identifier: Apache-2.0
+#
+# Runs on GitHub Actions and on Forgejo Actions (which reads .github/workflows
+# when there is no .forgejo/workflows). Nothing is downloaded at job time
+# beyond the pinned actions: the plugin has no dependencies, and the test-only
+# module in oracle/ vendors its own (Yaegi, the oracle reader).
+name: CI
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    name: Plugin (go vet, tests, fuzz)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7.0.0
+        with:
+          go-version: "1.26"
+          cache: false
+      - name: gofmt
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - run: go vet ./...
+      - run: go test -count=1 ./...
+      - name: Fuzz the MMDB parser (30 s)
+        run: go test -run '^$' -fuzz FuzzParse -fuzztime 30s ./
+
+  yaegi:
+    name: Under Yaegi, and against IncSW/geoip2
+    runs-on: ubuntu-latest
+    env:
+      GOFLAGS: -mod=vendor
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7.0.0
+        with:
+          go-version: "1.26"
+          cache: false
+      - run: go vet ./...
+        working-directory: oracle
+      - run: go test -count=1 -v ./...
+        working-directory: oracle

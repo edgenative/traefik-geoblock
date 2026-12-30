@@ -1,0 +1,7 @@
+displayName: GeoIP country block (local MaxMind DB)
+type: middleware
+import: github.com/edgenative/traefik-geoblock
+summary: Drop or refuse requests by client country, from a local GeoLite2/GeoIP2 Country database. No network lookups.
+testData:
+  databaseFilePath: /usr/share/GeoIP/GeoLite2-Country.mmdb
+  blockedCountries: [CN, RU]
